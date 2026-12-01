@@ -13,9 +13,8 @@ AR_REPO="openseo"
 WEB_SERVICE="openseo-web"
 MIGRATE_JOB="openseo-migrate"
 WAKE_JOB="openseo-wake"
-# How often the sleeping service is woken so its scheduled work (rank checks,
-# stale audit clean-up) runs. Each wake keeps the instance up for about fifteen
-# minutes, which is what the cost estimate is based on.
+# How often the sleeping service is woken. A wake-up is one short request, so
+# it only starts the instance and lets its scheduler run while it is awake.
 WAKE_CRON="${WAKE_CRON:-0 */6 * * *}"
 
 RUNTIME_SA_NAME="openseo-runtime"

@@ -98,13 +98,15 @@ gc run jobs deploy "$MIGRATE_JOB" --image="$REGISTRY/app:latest" --region="$REGI
 gc run jobs execute "$MIGRATE_JOB" --region="$REGION" --wait
 
 # One instance: the app keeps its Workers runtime state on the instance's disk,
-# and that state is not shared. CPU stays allocated while the instance lives, so
-# audits and rank checks keep running after the last request; the instance
-# still shuts down about fifteen minutes after its last request.
+# and that state is not shared. Billed per request: an instance that CPU is
+# allocated to between requests is kept alive by any stray traffic (the idle
+# timer restarts on every request), which costs about $50 a month. The price is
+# that background work (audits, rank checks) only progresses while requests
+# arrive. To trade cost for that, deploy with --no-cpu-throttling.
 deploy_web() {
   gc run deploy "$WEB_SERVICE" --image="$REGISTRY/app:latest" --region="$REGION" --service-account="$RUNTIME_SA" \
     --set-secrets="$SECRET_FLAGS" --env-vars-file="$ENV_YAML" \
-    --port=8080 --cpu=1 --memory=2Gi --no-cpu-throttling --cpu-boost \
+    --port=8080 --cpu=1 --memory=2Gi --cpu-throttling --cpu-boost \
     --min-instances=0 --max-instances=1 --concurrency=80 --timeout=300 --allow-unauthenticated
 }
 say "Web service"
