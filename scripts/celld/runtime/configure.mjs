@@ -21,12 +21,23 @@ try {
     flag: "wx",
   });
 }
-// password: email and password accounts (the first visitor creates the
-// admin's, invitations add the rest). local_noauth: no sign-in and one admin
-// user, as the old Docker image ran (private networks only).
-const authMode = process.env.AUTH_MODE || "password";
-if (!["password", "local_noauth"].includes(authMode))
-  throw new Error("AUTH_MODE must be password or local_noauth");
+// authentik: sign-in through an Authentik server (OpenID Connect).
+// local_noauth: no sign-in and one admin user, as the old Docker image ran
+// (private networks only).
+const authMode = process.env.AUTH_MODE || "authentik";
+if (!["authentik", "local_noauth"].includes(authMode))
+  throw new Error("AUTH_MODE must be authentik or local_noauth");
+if (authMode === "authentik") {
+  const missing = [
+    "AUTHENTIK_ISSUER",
+    "AUTHENTIK_CLIENT_ID",
+    "AUTHENTIK_CLIENT_SECRET",
+  ].filter((key) => !process.env[key]?.trim());
+  if (missing.length)
+    throw new Error(
+      `AUTH_MODE=authentik requires ${missing.join(", ")}; create the application with infra/authentik/setup.py`,
+    );
+}
 const url = new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3001");
 if (
   url.protocol !== "https:" &&
@@ -58,6 +69,10 @@ const allowed = [
   "GOOGLE_CLIENT_SECRET",
   "GOOGLE_MAPS_API_KEY",
   "CRAWLER_ACCESS_SECRET",
+  "AUTHENTIK_ISSUER",
+  "AUTHENTIK_CLIENT_ID",
+  "AUTHENTIK_CLIENT_SECRET",
+  "AUTHENTIK_ADMIN_GROUP",
 ];
 config.vars = {
   ...secrets,

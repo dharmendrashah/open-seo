@@ -10,6 +10,8 @@ import { captureClientEvent, resetAnalyticsUser } from "@/client/lib/posthog";
 import { userAdditionalFields } from "@/lib/auth-options";
 import { orgAccessControl, orgRoles } from "@/lib/org-permissions";
 import { getSignInHrefForLocation } from "@/lib/auth-redirect";
+import { isAuthentikClientAuthMode } from "@/lib/auth-mode";
+import { AUTHENTIK_LOGOUT_PATH } from "@/shared/authentik";
 
 export const authClient = createAuthClient({
   baseURL: typeof window !== "undefined" ? window.location.origin : "",
@@ -38,7 +40,11 @@ export function signOutAndRedirect() {
   void authClient.signOut({
     fetchOptions: {
       onSuccess: () => {
-        window.location.assign(signInHref);
+        // Authentik keeps its own session; without ending it too, the sign-in
+        // page would sign the same person straight back in.
+        window.location.assign(
+          isAuthentikClientAuthMode() ? AUTHENTIK_LOGOUT_PATH : signInHref,
+        );
       },
     },
   });

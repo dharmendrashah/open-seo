@@ -102,6 +102,53 @@ async function getHostedUser(userId: string) {
   });
 }
 
+// Adds the user to the organization when they are not a member yet, and sets
+// the role when one is given. Without a role an existing member is left as
+// they are and a new one is an admin.
+async function ensureMember(input: {
+  userId: string;
+  organizationId: string;
+  role?: string | undefined;
+}) {
+  const [existing] = await db
+    .select({ id: member.id, role: member.role })
+    .from(member)
+    .where(
+      and(
+        eq(member.userId, input.userId),
+        eq(member.organizationId, input.organizationId),
+      ),
+    )
+    .limit(1);
+
+  if (!existing) {
+    await db.insert(member).values({
+      id: crypto.randomUUID(),
+      userId: input.userId,
+      organizationId: input.organizationId,
+      role: input.role ?? "admin",
+      createdAt: new Date(),
+    });
+    return;
+  }
+
+  if (input.role && existing.role !== input.role) {
+    await db
+      .update(member)
+      .set({ role: input.role })
+      .where(eq(member.id, existing.id));
+  }
+}
+
+async function organizationExists(organizationId: string) {
+  const [row] = await db
+    .select({ id: organization.id })
+    .from(organization)
+    .where(eq(organization.id, organizationId))
+    .limit(1);
+  return row !== undefined;
+}
+
 async function getOrganizationOwner(organizationId: string) {
   const [owner] = await db
     .select({ id: authUser.id, email: authUser.email })
@@ -364,6 +411,8 @@ async function setDistanceUnit(userId: string, unit: DistanceUnit) {
 
 export const AuthRepository = {
   upsertDelegatedOrganization,
+  ensureMember,
+  organizationExists,
   findFirstOrganizationIdForUser,
   findFirstFoundedOrganizationIdForUser,
   findNewestMembershipForUser,

@@ -6,7 +6,7 @@ import { usesBetterAuthServer } from "@/server/lib/runtime-env";
 // client half of sharing is `sharePath` in @/shared/report-share.
 
 /**
- * Sharing needs a deployment with its own accounts (hosted and password modes): a
+ * Sharing needs a deployment with its own accounts (hosted and authentik modes): a
  * public origin and a sign-in page. The other self-hosted modes are behind
  * Cloudflare Access or have no auth at all, and neither can serve a link to a
  * reader who is not signed in. One predicate, so the mint, the share page and

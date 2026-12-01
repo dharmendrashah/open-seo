@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
@@ -9,7 +9,11 @@ import {
 } from "@/client/features/auth/AuthPage";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
-import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
+import {
+  isAuthentikClientAuthMode,
+  isHostedClientAuthMode,
+  usesBetterAuthClient,
+} from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
@@ -19,6 +23,10 @@ const forgotPasswordSchema = z.object({
 });
 
 export const Route = createFileRoute("/forgot-password")({
+  // Authentik owns passwords and verified addresses.
+  beforeLoad: () => {
+    if (isAuthentikClientAuthMode()) throw redirect({ to: "/sign-in" });
+  },
   head: () => pageHead("Forgot password"),
   validateSearch: authRedirectSearchSchema,
   component: ForgotPasswordPage,

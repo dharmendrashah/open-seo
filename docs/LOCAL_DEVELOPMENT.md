@@ -127,6 +127,7 @@ backend for installs that outgrow D1 — see
 
 - `AUTH_MODE=cloudflare_access` (default): validates Cloudflare Access JWTs (`cf-access-jwt-assertion`) using `TEAM_DOMAIN` + `POLICY_AUD`.
 - `AUTH_MODE=local_noauth`: local trusted mode, no auth check, injects `admin@localhost`.
+- `AUTH_MODE=authentik`: Better Auth sessions with sign-in through an Authentik server (OpenID Connect). Requires `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and the `AUTHENTIK_*` values from `infra/authentik/setup.py`.
 - `AUTH_MODE=hosted`: Better Auth-backed email/password mode. Requires Better Auth schema generation plus `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`.
 
 Dev scripts do not set `AUTH_MODE`, so you can test another mode by changing it in `.env.local`.

@@ -58,11 +58,13 @@ function checkAuthMode(env: EnvRecord, items: PreflightItem[]): void {
     return;
   }
 
-  if (mode === "password") {
-    const url = get(env, "BETTER_AUTH_URL");
+  if (mode === "authentik") {
     const secret = get(env, "BETTER_AUTH_SECRET");
     const missing = [
-      url ? null : "BETTER_AUTH_URL",
+      get(env, "BETTER_AUTH_URL") ? null : "BETTER_AUTH_URL",
+      get(env, "AUTHENTIK_ISSUER") ? null : "AUTHENTIK_ISSUER",
+      get(env, "AUTHENTIK_CLIENT_ID") ? null : "AUTHENTIK_CLIENT_ID",
+      get(env, "AUTHENTIK_CLIENT_SECRET") ? null : "AUTHENTIK_CLIENT_SECRET",
       secret && secret.length >= MIN_BETTER_AUTH_SECRET_LENGTH
         ? null
         : `BETTER_AUTH_SECRET (at least ${MIN_BETTER_AUTH_SECRET_LENGTH} characters)`,
@@ -73,14 +75,14 @@ function checkAuthMode(env: EnvRecord, items: PreflightItem[]): void {
             key: "auth",
             name: "AUTH_MODE",
             level: "fail",
-            message: `password mode requires ${missing.join(" and ")}.`,
+            message: `authentik mode requires ${missing.join(", ")}.`,
           }
         : {
             key: "auth",
             name: "AUTH_MODE",
             level: "ok",
             message:
-              "password — email and password accounts; the first visitor creates the admin account and invitations add the rest",
+              "authentik — sign-in through your Authentik server; everyone it admits shares one workspace",
           },
     );
     return;

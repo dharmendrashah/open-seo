@@ -195,7 +195,7 @@ export const sendTeamInvitation = createServerFn({ method: "POST" })
       )?.organizationName ?? "Organization";
     const inviteUrl = `${getHostedBaseUrl()}/accept-invitation/${invitation.id}`;
 
-    // Password mode has no email transport: the inviter passes the link on.
+    // Without hosted email the inviter passes the link on.
     if (!isHostedAuthMode(env.AUTH_MODE)) {
       return { invitationId: invitation.id, inviteUrl };
     }

@@ -51,12 +51,24 @@ if (!env.DATAFORSEO_API_KEY?.trim() && !env.TREG_API_TOKEN?.trim()) {
 // Mirrors the stack's default (deploy/alchemy/alchemy.run.ts): an unset
 // AUTH_MODE is the Access-gated mode. A typo would deploy that mode without
 // its Access application, so reject it here.
-const AUTH_MODES = ["cloudflare_access", "local_noauth", "hosted", "password"];
+const AUTH_MODES = ["cloudflare_access", "local_noauth", "hosted", "authentik"];
 const authMode = env.AUTH_MODE || "cloudflare_access";
 if (!AUTH_MODES.includes(authMode)) {
   fail(
     `${em("AUTH_MODE")}=${authMode} in ${envFile} is not one of ${AUTH_MODES.join(", ")}.`,
   );
+}
+if (authMode === "authentik") {
+  const missing = [
+    "AUTHENTIK_ISSUER",
+    "AUTHENTIK_CLIENT_ID",
+    "AUTHENTIK_CLIENT_SECRET",
+  ].filter((name) => !env[name]?.trim());
+  if (missing.length > 0) {
+    fail(
+      `AUTH_MODE=authentik needs ${missing.map(em).join(", ")} in ${envFile} — create the application with infra/authentik/setup.py.`,
+    );
+  }
 }
 // Only the Access-gated mode provisions Access resources, and not when both
 // TEAM_DOMAIN and POLICY_AUD name a hand-managed application. Nothing else

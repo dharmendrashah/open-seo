@@ -64,7 +64,7 @@ Set these three values, then restart OpenSEO:
 
 `BETTER_AUTH_SECRET` is not needed for normal self-hosting — only for Search
 Console, because the stored OAuth tokens are encrypted at rest with it. The
-Cloudflare self-host with password accounts (`AUTH_MODE=password`) and the
+Cloudflare self-host with Authentik sign-in (`AUTH_MODE=authentik`) and the
 Docker setup (`deploy/standalone`) generate one already; leave it unset there. Generate
 one with:
 

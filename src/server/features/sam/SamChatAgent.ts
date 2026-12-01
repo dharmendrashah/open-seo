@@ -379,7 +379,7 @@ export class SamChatAgent extends Think {
         (await this.ctx.storage.get<string>(PUBLIC_ORIGIN_KEY)) ??
         "https://app.openseo.so";
       // Delegated/self-host orgs have no member rows — implicit owner. With
-      // real accounts (hosted and password modes) a missing member row means the
+      // real accounts (hosted and authentik modes) a missing member row means the
       // user was removed from the workspace; fail closed instead of letting
       // the open socket keep owner-level tools (WebSockets authorize at
       // connect time only, so this per-turn check is what actually revokes a

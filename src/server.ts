@@ -37,7 +37,6 @@ import {
 } from "@/server/stripe-projects/handler";
 import { sweepDubReferredOrganizations } from "@/server/referrals/dub";
 import { maybeSendSelfHostHeartbeat } from "@/server/lib/self-host-telemetry";
-import { handleOperatorRequest } from "@/server/standalone/admin";
 import { handleImport, isLegacyImportActive } from "@/server/standalone/import";
 import { EVERY_APP_TRANSFER_PATH } from "@/server/features/every-app-transfer/protocol";
 import { hasOperatorSecret } from "@/server/standalone/operator-auth";
@@ -214,17 +213,14 @@ async function handleAppRequest(
   const pathname = new URL(publicRequest.url).pathname;
   ctx.waitUntil(maybeSendSelfHostHeartbeat(pathname));
 
-  // Standalone Docker operator tooling (account commands, legacy import).
-  // Both handlers answer 404 without the operator secret; the block is also
+  // Standalone Docker operator tooling (legacy import).
+  // The handler answers 404 without the operator secret; the block is also
   // what keeps hosted from paying a KV read per request.
   if (hasOperatorSecret()) {
     if (pathname === "/api/standalone/import")
       return handleImport(publicRequest);
     if (await isLegacyImportActive()) {
       return new Response("Data import in progress", { status: 503 });
-    }
-    if (pathname === "/api/standalone/admin") {
-      return handleOperatorRequest(publicRequest);
     }
   }
 

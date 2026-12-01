@@ -33,7 +33,7 @@ async function ownerMove<T>(
   requireOrgPermission(context, { organization: ["delete"] });
   try {
     await EveryAppMoveSender.requireWholeInstall({
-      passwordMode: mode === "password",
+      hasAccounts: mode === "authentik",
     });
     return { ok: true as const, value: await run() };
   } catch (error) {
