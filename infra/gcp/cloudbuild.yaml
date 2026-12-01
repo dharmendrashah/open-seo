@@ -1,0 +1,25 @@
+# Builds the Cloud Run image from deploy/cloudrun/Dockerfile.
+# gcloud builds submit . --config infra/gcp/cloudbuild.yaml --substitutions=_REPO=REGION-docker.pkg.dev/PROJECT/openseo,_TAG=<tag>
+steps:
+  - id: app
+    name: gcr.io/cloud-builders/docker
+    args:
+      [
+        build,
+        -f,
+        deploy/cloudrun/Dockerfile,
+        -t,
+        "${_REPO}/app:${_TAG}",
+        -t,
+        "${_REPO}/app:latest",
+        .,
+      ]
+    env: ["DOCKER_BUILDKIT=1"]
+images:
+  - "${_REPO}/app:${_TAG}"
+  - "${_REPO}/app:latest"
+substitutions:
+  _TAG: latest
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3000s

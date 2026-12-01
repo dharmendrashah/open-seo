@@ -29,6 +29,9 @@
     "src/db/pg/schema.ts",
     // Standalone CLI/dev scripts, invoked via package.json scripts
     "scripts/**",
+    // Run by the Cloud Run deploy scripts and the container entrypoint
+    "infra/**/*.ts",
+    "deploy/cloudrun/write-dev-vars.mjs",
     // shadcn components are copied in whole; pages use only some exports
     "src/client/components/ui/**",
   ],

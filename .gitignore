@@ -53,3 +53,7 @@ dist/
 
 # built by `stripe apps upload`
 deploy/stripe-app/.build/
+
+# Cloud Run deploy: per-machine settings and the production env file
+infra/gcp/local.env
+infra/gcp/prod.env

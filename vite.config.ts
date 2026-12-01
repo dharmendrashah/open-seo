@@ -35,6 +35,8 @@ export default defineConfig(
         test: {
           environment: "node",
           include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+          // These run on node:test (pnpm test:scripts).
+          exclude: ["scripts/ci/**", "node_modules/**"],
           restoreMocks: true,
           clearMocks: true,
           server: {
