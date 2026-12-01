@@ -2,7 +2,7 @@
 
 Host OpenSEO on Cloudflare for internet-facing self-hosting across multiple devices or with your team. One deploy command provisions everything. Works on Cloudflare's free plan, with [limits](#workers-free-plan-limits): site audits stop at about 40 pages.
 
-You sign in with email and password accounts: the first visitor creates the administrator's account, teammates join from invitation links, and MCP clients (Claude, ChatGPT, Codex, Cursor) sign in with the same accounts, with nothing to set up in Cloudflare. The most secure option is to put [Cloudflare Access](#cloudflare-access-the-most-secure-option) in front of the app instead, so Cloudflare checks every request before it reaches OpenSEO. It takes more setup.
+You sign in through your own [Authentik](https://goauthentik.io) server (OpenID Connect): everyone it admits works in one shared workspace, members of its `authentik Admins` group own it, and MCP clients (Claude, ChatGPT, Codex, Cursor) sign in the same way, with nothing to set up in Cloudflare. The most secure option is to put [Cloudflare Access](#cloudflare-access-the-most-secure-option) in front of the app instead, so Cloudflare checks every request before it reaches OpenSEO. It takes more setup.
 
 Related guides:
 
@@ -59,21 +59,21 @@ pnpm deploy:selfhost --yes
 
 This provisions the D1 database, KV namespaces, and R2 bucket, applies the database migrations, deploys the Workers, and generates the session secret. The secret is kept in Alchemy's state in your account, so later deploys keep everyone signed in.
 
-## 5) Create your account
+## 5) Sign in
 
-1. Open the Worker URL printed at the end of the deploy.
-2. Create the administrator's account. Do this right after the deploy finishes: registration closes once the first account exists, and until then anyone who finds the URL could claim the installation.
+1. Create the Authentik application with `infra/authentik/setup.py --app-url https://YOUR_WORKER_HOSTNAME --env-file .env.selfhost`, which writes `AUTHENTIK_ISSUER`, `AUTHENTIK_CLIENT_ID` and `AUTHENTIK_CLIENT_SECRET`, then deploy again. See [Authentik sign-in](./SELF_HOSTING_DOCKER.md#authentik-sign-in).
+2. Open the Worker URL printed at the end of the deploy and sign in with Authentik.
 3. OpenSEO loads with a default project. Add your website to get started.
 
 If something fails, see Troubleshooting below.
 
 ## Giving teammates access
 
-Invite them from Team settings. The app copies an invitation link; the invited address creates its own account from that link and joins your workspace. There is no email delivery, so send the link yourself. Everyone works in one shared workspace and sees the same projects.
+Give them access to the application in Authentik. Whoever it admits signs in and joins your workspace; there is nothing to send. Everyone works in one shared workspace and sees the same projects.
 
 ## Connecting MCP clients
 
-MCP clients connect to `https://YOUR_WORKER_HOSTNAME/mcp` and sign in with your OpenSEO account, the same way they connect to the hosted service. Follow the [MCP setup guide](https://openseo.so/docs/mcp) with your Worker URL in place of the hosted one.
+MCP clients connect to `https://YOUR_WORKER_HOSTNAME/mcp` and sign in with Authentik, the same way they connect to the hosted service. Follow the [MCP setup guide](https://openseo.so/docs/mcp) with your Worker URL in place of the hosted one.
 
 ## Use your own domain
 
@@ -81,12 +81,8 @@ To serve OpenSEO on your own hostname, set `CUSTOM_DOMAIN=seo.example.com` in `.
 
 It works with both sign-in options:
 
-- **Password accounts:** sign-in and MCP clients then work only on that address, so set it before creating accounts if you can. Changing it later signs everyone out, and MCP clients reconnect at the new URL.
+- **Authentik:** sign-in and MCP clients then work only on that address, because the application's redirect URL names it. Set it before running the setup script if you can; after changing it, run the script again with the new `--app-url`. Changing it signs everyone out, and MCP clients reconnect at the new URL.
 - **Cloudflare Access:** the deploy adds the domain to the Access application it created, so the same email list protects both the custom domain and the `workers.dev` address. If you manage the Access application yourself (`TEAM_DOMAIN` and `POLICY_AUD`), add the hostname to it by hand as another public hostname.
-
-## Forgot a password?
-
-There is no email delivery, so an operator resets passwords from a terminal. See [Manage accounts](./SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#manage-accounts).
 
 ## Updating to the latest OpenSEO version
 
@@ -106,7 +102,7 @@ With `AUTH_MODE=cloudflare_access`, Cloudflare's own login protects the Worker: 
 
 Open the printed URL and sign in with Cloudflare Access. Access can take about 2 minutes to apply after the first deploy; until then the URL may load without a Cloudflare login, but OpenSEO still rejects requests that lack an Access token. To add teammates, add them to `ACCESS_ALLOWED_EMAILS` and redeploy; dashboard edits to that Access policy are overwritten on the next deploy. To manage the Access application yourself, set `TEAM_DOMAIN` (`https://your-team.cloudflareaccess.com`) and `POLICY_AUD` (the application's audience tag) instead — the deploy then provisions no Access resources. MCP clients need Managed OAuth turned on for the Access application; see [Operations](./SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#through-cloudflare-access).
 
-Deployments created before password accounts existed have no `AUTH_MODE` in `.env.selfhost`, which still means Cloudflare Access, so they keep working unchanged. Deployments upgraded from older versions (which gave each user a separate workspace) show a one-time dashboard banner — clicking it migrates all previous per-user work into the shared workspace.
+Deployments created before Authentik sign-in existed have no `AUTH_MODE` in `.env.selfhost`, which still means Cloudflare Access, so they keep working unchanged. Deployments upgraded from older versions (which gave each user a separate workspace) show a one-time dashboard banner — clicking it migrates all previous per-user work into the shared workspace.
 
 ## Workers Free plan limits
 

@@ -8,13 +8,17 @@ import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, signOutAndRedirect, useSession } from "@/lib/auth-client";
-import { usesBetterAuthClient } from "@/lib/auth-mode";
+import {
+  isAuthentikClientAuthMode,
+  usesBetterAuthClient,
+} from "@/lib/auth-mode";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/accept-invitation/$id")({
   head: () => pageHead("Accept invitation"),
   beforeLoad: () => {
-    if (!usesBetterAuthClient()) {
+    // Authentik admits people itself; nobody is invited.
+    if (!usesBetterAuthClient() || isAuthentikClientAuthMode()) {
       throw notFound();
     }
   },

@@ -367,13 +367,18 @@ const resolveWorkerLimits = (stage: string, selfHost: boolean) =>
 const dataEnv = {
   // AUTH_MODE, DATABASE_PROVIDER, BETTER_AUTH_URL, TEAM_DOMAIN, POLICY_AUD,
   // and OPENSEO_OPERATOR_SECRET are stage-dependent and set in the stack body
-  // below, which also replaces an unset BETTER_AUTH_SECRET in password mode.
+  // below, which also replaces an unset BETTER_AUTH_SECRET in authentik mode.
   DATAFORSEO_API_KEY: optionalSecret("DATAFORSEO_API_KEY"),
   TREG_API_TOKEN: optionalSecret("TREG_API_TOKEN"),
   BYPASS_EMAIL_VERIFICATION: optionalVar("BYPASS_EMAIL_VERIFICATION"),
   BETTER_AUTH_SECRET: optionalSecret("BETTER_AUTH_SECRET"),
   CRAWLER_ACCESS_SECRET: optionalSecret("CRAWLER_ACCESS_SECRET"),
   WEB_BOT_AUTH_JWK: optionalSecret("WEB_BOT_AUTH_JWK"),
+  // AUTH_MODE=authentik: the Authentik application's OpenID Connect client.
+  AUTHENTIK_ISSUER: optionalVar("AUTHENTIK_ISSUER"),
+  AUTHENTIK_CLIENT_ID: optionalVar("AUTHENTIK_CLIENT_ID"),
+  AUTHENTIK_CLIENT_SECRET: optionalSecret("AUTHENTIK_CLIENT_SECRET"),
+  AUTHENTIK_ADMIN_GROUP: optionalVar("AUTHENTIK_ADMIN_GROUP"),
   GOOGLE_CLIENT_ID: optionalVar("GOOGLE_CLIENT_ID"),
   GOOGLE_CLIENT_SECRET: optionalSecret("GOOGLE_CLIENT_SECRET"),
   GOOGLE_MAPS_API_KEY: optionalSecret("GOOGLE_MAPS_API_KEY"),
@@ -458,7 +463,7 @@ export default Alchemy.Stack(
     const prod = stage === HOSTED_PROD_STAGE;
     // Fail closed: an unset AUTH_MODE gets the Access-gated mode (matching the
     // app's own default in src/lib/auth-mode.ts), never public hosted signup.
-    // New self-host deployments get AUTH_MODE=password from deploy/.env.selfhost.example;
+    // New self-host deployments get AUTH_MODE=authentik from deploy/.env.selfhost.example;
     // hosted/local_noauth must be set explicitly.
     const authMode = yield* Config.string("AUTH_MODE").pipe(
       Config.withDefault("cloudflare_access"),
@@ -493,8 +498,8 @@ export default Alchemy.Stack(
       authUrl = `https://${customDomain}`;
     } else if (workersSubdomain) {
       authUrl = `https://${workerName(stage)}.${workersSubdomain}`;
-    } else if (authMode === "password") {
-      // Password accounts need the real public URL (session cookies, the
+    } else if (authMode === "authentik") {
+      // Authentik sign-in needs the real public URL (session cookies, the
       // OAuth callbacks MCP clients use). The self-host env file sets no
       // WORKERS_SUBDOMAIN, so read it from the account.
       const subdomain = yield* resolveWorkersSubdomain(workersSubdomain, "");
@@ -518,22 +523,21 @@ export default Alchemy.Stack(
       customDomain,
     );
 
-    // Password accounts need a session secret. The self-host env file sets
+    // Authentik sign-in needs a session secret. The self-host env file sets
     // none: the deploy mints one and keeps it in alchemy state, so redeploys
     // keep every session valid. An explicit BETTER_AUTH_SECRET always wins.
     const configuredAuthSecret = yield* dataEnv.BETTER_AUTH_SECRET;
     const betterAuthSecret =
-      authMode === "password" && !Redacted.value(configuredAuthSecret)
+      authMode === "authentik" && !Redacted.value(configuredAuthSecret)
         ? yield* Alchemy.makeRandom("BetterAuthSecret")
         : configuredAuthSecret;
-    // Operator account commands (`pnpm selfhost:admin`: password resets,
-    // accounts outside the invitation flow) stay off until the self-hoster
-    // sets a secret for them.
+    // The operator endpoint (legacy data import) stays off until the
+    // self-hoster sets a secret for it.
     const operatorSecret = yield* optionalSecret("OPENSEO_OPERATOR_SECRET");
 
     const workerLimits = yield* resolveWorkerLimits(
       stage,
-      authMode === "cloudflare_access" || authMode === "password",
+      authMode === "cloudflare_access" || authMode === "authentik",
     );
 
     // Created once and bound into BOTH workers — they share the same
@@ -648,7 +652,7 @@ export default Alchemy.Stack(
         DATABASE_PROVIDER: databaseProvider || "d1",
         BETTER_AUTH_URL: authUrl,
         BETTER_AUTH_SECRET: betterAuthSecret,
-        ...(authMode === "password" && Redacted.value(operatorSecret)
+        ...(authMode === "authentik" && Redacted.value(operatorSecret)
           ? { OPENSEO_OPERATOR_SECRET: operatorSecret }
           : {}),
         // The audit worker above always binds BROWSER; the app worker checks

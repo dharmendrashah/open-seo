@@ -4,16 +4,16 @@ import { z } from "zod";
 //   the app (an Access JWT, or a fixed local admin); no accounts of its own.
 // - hosted: OpenSEO Cloud. Better Auth accounts plus the hosted business
 //   services: billing, transactional email, Turnstile, Google sign-in, telemetry.
-// - password: self-hosted with the app's own accounts (the Docker
-//   standalone edition and the Cloudflare self-host). Better Auth accounts
-//   (email and password, organizations, invitations, API keys) with none of
-//   the hosted business services; the first visitor creates the
-//   administrator's account and invitations add the rest.
+// - authentik: self-hosted with Better Auth sessions (organizations, API
+//   keys) where the only way in is OpenID Connect sign-in through an
+//   Authentik server. Everyone Authentik admits works in one shared
+//   workspace; members of the Authentik admin group own it. None of the
+//   hosted business services, and no email and password accounts.
 export const AUTH_MODES = [
   "cloudflare_access",
   "local_noauth",
   "hosted",
-  "password",
+  "authentik",
   // Behind an Every App gateway, which signs each request's identity and
   // holds the provider keys (docs/maintainers/every-app.md).
   "everyapp",
@@ -46,12 +46,12 @@ export function isHostedAuthMode(value: string | null | undefined) {
   return getAuthMode(value) === "hosted";
 }
 
-// True when the app runs its own accounts (sessions, organizations,
-// invitations, API keys): hosted and password modes. Gate billing, email, and
+// True when the app runs its own sessions (organizations, API keys): hosted
+// and authentik modes. Gate billing, email, and
 // other OpenSEO Cloud services on isHostedAuthMode, never on this.
 export function usesBetterAuth(value: string | null | undefined) {
   const mode = getAuthMode(value);
-  return mode === "hosted" || mode === "password";
+  return mode === "hosted" || mode === "authentik";
 }
 
 // The client bundle inlines AUTH_MODE at build time (vite envPrefix), so a
@@ -79,6 +79,14 @@ export function runtimeAuthModeScript() {
   return `globalThis.__OPENSEO_AUTH_MODE__=${JSON.stringify(getClientAuthMode())}`;
 }
 
+export function isAuthentikAuthMode(value: string | null | undefined) {
+  return getAuthMode(value) === "authentik";
+}
+
+export function isAuthentikClientAuthMode() {
+  return getClientAuthMode() === "authentik";
+}
+
 export function isEveryAppAuthMode(value: string | null | undefined) {
   return getAuthMode(value) === "everyapp";
 }
@@ -101,11 +109,10 @@ export function isEmailVerificationBypassed() {
   // verification and never marks users emailVerified, so the client must treat
   // the session as verified too — otherwise route guards and /verify-email
   // bounce each other in an infinite redirect loop.
-  // Password mode has no email transport: accounts are created in the browser
-  // (first visitor, invitation links) or by the operator and never confirm an
-  // address.
+  // Authentik mode has no email transport; the identity provider vouches for
+  // the address.
   return (
     import.meta.env.BYPASS_EMAIL_VERIFICATION === "true" ||
-    getClientAuthMode() === "password"
+    getClientAuthMode() === "authentik"
   );
 }

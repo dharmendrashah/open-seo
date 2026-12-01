@@ -22,7 +22,7 @@ export function getPublicOrigin(request: Request) {
   const mode = getAuthMode(env.AUTH_MODE);
   const configured = env.BETTER_AUTH_URL?.trim();
   if (
-    mode === "password" ||
+    mode === "authentik" ||
     (mode === "local_noauth" && configured && hasOperatorSecret())
   ) {
     return new URL(configured ?? "").origin;

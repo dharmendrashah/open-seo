@@ -35,5 +35,5 @@ await writeFile(
   { mode: 0o644 },
 );
 console.log(
-  "Legacy import finished. Reconnect Google in the app; with AUTH_MODE=password, claim the imported admin as described in docs/SELF_HOSTING_DOCKER.md.",
+  "Legacy import finished. Reconnect Google in the app. With AUTH_MODE=authentik, people sign in through Authentik and join the imported workspace (see docs/SELF_HOSTING_DOCKER.md).",
 );

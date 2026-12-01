@@ -11,8 +11,8 @@ afterEach(() => {
 });
 
 describe("getPublicOrigin", () => {
-  it("uses the configured origin, not forwarded headers, in password mode", () => {
-    env.AUTH_MODE = "password";
+  it("uses the configured origin, not forwarded headers, in authentik mode", () => {
+    env.AUTH_MODE = "authentik";
     env.BETTER_AUTH_URL = "https://seo.example.com";
     const request = new Request("http://runtime:8080/mcp", {
       headers: {

@@ -33,6 +33,7 @@ import {
 import { TransferOwnershipModal } from "@/client/features/team/TransferOwnershipModal";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, useSession } from "@/lib/auth-client";
+import { isAuthentikClientAuthMode } from "@/lib/auth-mode";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { getTeam, sendTeamInvitation } from "@/serverFunctions/organization";
 
@@ -154,7 +155,8 @@ export function TeamSettings() {
       <SectionHeader
         title="Members"
         action={
-          canManageTeam ? (
+          // Authentik admits people itself; there is nobody to invite.
+          canManageTeam && !isAuthentikClientAuthMode() ? (
             <Button size="sm" onClick={() => setIsInviteOpen(true)}>
               Invite teammate
             </Button>

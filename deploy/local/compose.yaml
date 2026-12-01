@@ -1,0 +1,30 @@
+# Whole local stack, built from this checkout:
+#   docker compose -f deploy/local/compose.yaml up -d --build
+#
+#   app (nginx)        http://localhost:3001   deploy/standalone/.env
+#   marketing website  http://localhost:4322   web/.env
+#   BadSEO fixture     http://localhost:8787   tests/badseo/.env
+name: openseo-local
+include:
+  - path:
+      - ../standalone/compose.yaml
+      - ../standalone/compose.build.yaml
+    project_directory: ../standalone
+    env_file: ../standalone/.env
+services:
+  website:
+    build:
+      context: ../..
+      dockerfile: deploy/website/Dockerfile
+    env_file: ../../web/.env
+    ports:
+      - "127.0.0.1:${WEBSITE_PORT:-4322}:4322"
+    restart: unless-stopped
+  badseo:
+    build:
+      context: ../..
+      dockerfile: deploy/badseo/Dockerfile
+    env_file: ../../tests/badseo/.env
+    ports:
+      - "127.0.0.1:${BADSEO_PORT:-8787}:8787"
+    restart: unless-stopped

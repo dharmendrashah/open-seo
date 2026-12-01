@@ -58,8 +58,12 @@ services:
     network_mode: service:runtime
     environment:
       <<: *storage
-      AUTH_MODE: ${AUTH_MODE:-password}
+      AUTH_MODE: ${AUTH_MODE:-authentik}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3001}
+      AUTHENTIK_ISSUER: ${AUTHENTIK_ISSUER:-}
+      AUTHENTIK_CLIENT_ID: ${AUTHENTIK_CLIENT_ID:-}
+      AUTHENTIK_CLIENT_SECRET: ${AUTHENTIK_CLIENT_SECRET:-}
+      AUTHENTIK_ADMIN_GROUP: ${AUTHENTIK_ADMIN_GROUP:-}
       CONTEXT_API_KEY: ${CONTEXT_API_KEY:-}
       DATAFORSEO_API_KEY: ${DATAFORSEO_API_KEY:-}
       TREG_API_TOKEN: ${TREG_API_TOKEN:-}

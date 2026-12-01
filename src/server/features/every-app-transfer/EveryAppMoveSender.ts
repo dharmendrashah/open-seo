@@ -174,13 +174,13 @@ async function countRows(table: string) {
 
 /**
  * A move sends the whole install, so every step checks the install is the
- * caller's to send: password accounts can hold more than one organization.
+ * caller's to send: installs with accounts can hold more than one organization.
  */
-async function requireWholeInstall(options: { passwordMode: boolean }) {
+async function requireWholeInstall(options: { hasAccounts: boolean }) {
   if (getDatabaseProvider() !== "d1") {
     throw new Error("Moving to Every App needs the SQLite database");
   }
-  if (!options.passwordMode) return;
+  if (!options.hasAccounts) return;
   const [row] = await all<{ count: number }>(
     "SELECT count(*) AS count FROM organization",
   );

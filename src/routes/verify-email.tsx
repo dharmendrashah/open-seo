@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/client/components/ui/button";
@@ -11,6 +11,7 @@ import {
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, useSession } from "@/lib/auth-client";
 import {
+  isAuthentikClientAuthMode,
   isEmailVerificationBypassed,
   isHostedClientAuthMode,
 } from "@/lib/auth-mode";
@@ -28,6 +29,10 @@ const verifyEmailSearchSchema = authRedirectSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/verify-email")({
+  // Authentik owns passwords and verified addresses.
+  beforeLoad: () => {
+    if (isAuthentikClientAuthMode()) throw redirect({ to: "/sign-in" });
+  },
   head: () => pageHead("Verify email"),
   validateSearch: verifyEmailSearchSchema,
   component: VerifyEmailPage,

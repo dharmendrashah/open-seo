@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
@@ -10,7 +10,10 @@ import {
 import { passwordSchema } from "@/client/features/auth/passwordSchema";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import {
+  isAuthentikClientAuthMode,
+  isHostedClientAuthMode,
+} from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { pageHead } from "@/client/lib/pageHead";
@@ -31,6 +34,10 @@ const resetPasswordSearchSchema = authRedirectSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/reset-password")({
+  // Authentik owns passwords and verified addresses.
+  beforeLoad: () => {
+    if (isAuthentikClientAuthMode()) throw redirect({ to: "/sign-in" });
+  },
   head: () => pageHead("Reset password"),
   validateSearch: resetPasswordSearchSchema,
   component: ResetPasswordPage,

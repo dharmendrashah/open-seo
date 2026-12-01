@@ -25,7 +25,7 @@ describe("runSelfhostPreflight", () => {
 
     expect(result.failed).toBe(true);
     expect(itemFor(result, "AUTH_MODE")?.message).toContain(
-      "cloudflare_access, local_noauth, hosted, password",
+      "cloudflare_access, local_noauth, hosted, authentik",
     );
   });
 
@@ -36,8 +36,12 @@ describe("runSelfhostPreflight", () => {
       ["BETTER_AUTH_URL", "GOOGLE_CLIENT_ID"],
     ],
     [
-      { AUTH_MODE: "password", BETTER_AUTH_SECRET: "x".repeat(40) },
-      ["BETTER_AUTH_URL"],
+      {
+        AUTH_MODE: "authentik",
+        BETTER_AUTH_SECRET: "x".repeat(40),
+        AUTHENTIK_CLIENT_ID: "openseo",
+      },
+      ["BETTER_AUTH_URL", "AUTHENTIK_ISSUER", "AUTHENTIK_CLIENT_SECRET"],
     ],
   ])("fails %o listing every missing variable", (env, mentions) => {
     const result = runSelfhostPreflight(env);

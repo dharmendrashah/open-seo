@@ -17,7 +17,11 @@ import * as pgSchema from "@/db/pg/schema";
 import { getDatabaseProvider } from "@/db/provider";
 import { z } from "zod";
 import { CURRENT_TERMS_VERSION } from "@/shared/terms";
-import { getAuthMode, isHostedAuthMode, usesBetterAuth } from "@/lib/auth-mode";
+import {
+  isAuthentikAuthMode,
+  isHostedAuthMode,
+  usesBetterAuth,
+} from "@/lib/auth-mode";
 import { createApiKeyPlugin } from "@/lib/auth-api-key";
 import { getActiveOrganizationId } from "@/lib/auth-session";
 import { createBaseAuthConfig } from "@/lib/auth-config";
@@ -29,7 +33,11 @@ import { resolveSignInHostedOrganization } from "@/server/auth/default-hosted-or
 import { onInvitationAccepted } from "@/server/auth/invited-member";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { GoogleAccountService } from "@/server/features/google/GoogleAccountService";
-import { assertStandaloneSignUpOpen } from "@/server/standalone/sign-up";
+import {
+  authentikSignInPlugins,
+  hasAuthentikConfig,
+  joinSharedWorkspace,
+} from "@/server/auth/authentik-sign-in";
 import {
   assertChatGptSignInOffered,
   assertChatGptSignUpEmailVerified,
@@ -94,11 +102,10 @@ function createAuth() {
   const baseUrl = usesBetterAuth(env.AUTH_MODE)
     ? getHostedBaseUrl()
     : "http://localhost";
-  // Password mode (self-hosted accounts: the Docker standalone edition and the
-  // Cloudflare self-host) has no email transport: accounts come from the
-  // first visit, invitation links, or the operator's commands
-  // (src/server/standalone/admin.ts), so nothing is ever verified by email.
-  const standalone = getAuthMode(env.AUTH_MODE) === "password";
+  // Authentik mode (the Docker standalone edition and the Cloudflare
+  // self-host) has no email transport and no passwords: people sign in through
+  // Authentik, which vouches for their address.
+  const standalone = isAuthentikAuthMode(env.AUTH_MODE);
   const bypassEmail =
     standalone || Reflect.get(env, "BYPASS_EMAIL_VERIFICATION") === "true";
   const baseAuthConfig = createBaseAuthConfig(
@@ -224,16 +231,15 @@ function createAuth() {
       },
     },
     ...baseAuthConfig,
-    // Standalone reads every session from the database so an operator
-    // password reset revokes it at once; hosted keeps the signed-cookie cache
+    // Standalone reads every session from the database so a revoked one stops
+    // working at once; hosted keeps the signed-cookie cache
     // (see auth-options.ts for the trade-off).
     session: standalone
       ? { ...baseAuthConfig.session, cookieCache: { enabled: false } }
       : baseAuthConfig.session,
     // Better Auth turns its rate limiter on only when NODE_ENV is
-    // "production", which the standalone runtime does not set, so password
-    // guessing against /sign-in/email was unlimited there. The memory store
-    // is enough: the runtime keeps the app alive between requests.
+    // "production", which the standalone runtime does not set. The memory
+    // store is enough: the runtime keeps the app alive between requests.
     ...(standalone ? { rateLimit: { enabled: true } } : {}),
     advanced: {
       ...baseAuthConfig.advanced,
@@ -246,24 +252,21 @@ function createAuth() {
         ? { backgroundTasks: { handler: waitUntil } }
         : {}),
     },
-    emailAndPassword: {
-      ...baseAuthConfig.emailAndPassword,
-      requireEmailVerification: !bypassEmail,
-      resetPasswordTokenExpiresIn: 60 * 60,
-      revokeSessionsOnPasswordReset: true,
-      // Standalone: the operator's create-user call must not mint a session
-      // for anyone, and there is no email to carry a reset link.
-      ...(standalone
-        ? { autoSignIn: false }
-        : {
-            sendResetPassword: async ({ user, url }) => {
-              await sendHostedPasswordResetEmail({
-                email: user.email,
-                resetUrl: url,
-              });
-            },
-          }),
-    },
+    emailAndPassword: standalone
+      ? // Authentik is the only way in: no passwords, no sign-up form.
+        { enabled: false, disableSignUp: true }
+      : {
+          ...baseAuthConfig.emailAndPassword,
+          requireEmailVerification: !bypassEmail,
+          resetPasswordTokenExpiresIn: 60 * 60,
+          revokeSessionsOnPasswordReset: true,
+          sendResetPassword: async ({ user, url }) => {
+            await sendHostedPasswordResetEmail({
+              email: user.email,
+              resetUrl: url,
+            });
+          },
+        },
     emailVerification: bypassEmail
       ? undefined
       : {
@@ -288,6 +291,7 @@ function createAuth() {
     plugins: [
       ...baseAuthConfig.plugins,
       ...(usesBetterAuth(env.AUTH_MODE) ? [createApiKeyPlugin()] : []),
+      ...(standalone ? authentikSignInPlugins(env) : []),
       ...(isHostedAuthMode(env.AUTH_MODE) ? chatGptSignInPlugins(env) : []),
       ...(isHostedAuthMode(env.AUTH_MODE) ? [stripeProjectsLoginPlugin()] : []),
       ...(turnstileSecretKey
@@ -303,10 +307,6 @@ function createAuth() {
     ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        // Standalone closes registration (src/server/standalone/sign-up.ts).
-        if (standalone && ctx.path === "/sign-up/email")
-          return assertStandaloneSignUpOpen(ctx.headers, ctx.body);
-
         await assertChatGptSignInOffered(env, ctx);
 
         // Binds a new MCP API key to the organization the session is working
@@ -465,6 +465,17 @@ function createAuth() {
               ctx?.request?.headers ?? ctx?.headers,
               session.userId,
             );
+            // Authentik: everyone works in the one shared workspace.
+            if (standalone) {
+              return {
+                data: {
+                  ...session,
+                  activeOrganizationId: await joinSharedWorkspace(
+                    session.userId,
+                  ),
+                },
+              };
+            }
             const resolved = await resolveSignInHostedOrganization(
               session.userId,
               (body) => auth.api.createOrganization({ body }),
@@ -528,7 +539,9 @@ export function getHostedBaseUrl() {
   const baseUrl = env.BETTER_AUTH_URL?.trim();
 
   if (!baseUrl) {
-    throw new Error("BETTER_AUTH_URL is required in hosted and password modes");
+    throw new Error(
+      "BETTER_AUTH_URL is required in hosted and authentik modes",
+    );
   }
 
   return hostedBaseUrlSchema.parse(baseUrl);
@@ -600,14 +613,14 @@ function hasHostedAuthEmailConfig() {
   });
 }
 
-// Whether this deployment can serve its own accounts. Standalone needs only
-// the URL and the secret; hosted also needs Google sign-in, Turnstile, and
+// Whether this deployment can serve its own sessions. Authentik needs the URL,
+// the secret and the Authentik client; hosted also needs Google sign-in, Turnstile, and
 // (unless bypassed) the transactional email templates.
 export function hasBetterAuthConfig() {
   try {
     getHostedBaseUrl();
     getHostedSecret();
-    if (getAuthMode(env.AUTH_MODE) === "password") return true;
+    if (isAuthentikAuthMode(env.AUTH_MODE)) return hasAuthentikConfig(env);
     getGoogleSocialProviderConfig();
     return (
       hasHostedTurnstileConfig(env) &&

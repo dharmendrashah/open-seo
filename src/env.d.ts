@@ -32,9 +32,18 @@ declare namespace Cloudflare {
       | "cloudflare_access"
       | "local_noauth"
       | "hosted"
-      | "password"
+      | "authentik"
       | "everyapp";
     BYPASS_EMAIL_VERIFICATION?: string;
+
+    // AUTH_MODE=authentik: OpenID Connect sign-in through an Authentik server.
+    // AUTHENTIK_ISSUER is the application's issuer URL, for example
+    // https://auth.example.com/application/o/openseo/. Members of
+    // AUTHENTIK_ADMIN_GROUP (default "authentik Admins") own the workspace.
+    AUTHENTIK_ISSUER?: string;
+    AUTHENTIK_CLIENT_ID?: string;
+    AUTHENTIK_CLIENT_SECRET?: string;
+    AUTHENTIK_ADMIN_GROUP?: string;
 
     // AUTH_MODE=everyapp: OpenSEO behind an Every App gateway. The deploy
     // (`everyapp deploy`) sets the identity keys, the app id the tokens
@@ -149,7 +158,7 @@ interface ImportMetaEnv {
     | "cloudflare_access"
     | "local_noauth"
     | "hosted"
-    | "password"
+    | "authentik"
     | "everyapp";
   readonly DATABASE_PROVIDER?: "d1" | "postgres";
   readonly BYPASS_EMAIL_VERIFICATION?: string;

@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAppForm } from "@/client/components/form/useAppForm";
@@ -12,11 +11,12 @@ import {
   authRedirectSearchSchema,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
-import { signUpStatusQueryOptions } from "@/client/features/auth/signUpStatus";
+import { AuthentikSignIn } from "@/client/features/auth/AuthentikSignIn";
 import { useSocialAuth } from "@/client/features/auth/useSocialAuth";
 import { getFormError } from "@/client/lib/forms";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
+import { isAuthentikClientAuthMode } from "@/lib/auth-mode";
 import {
   getSignInSearch,
   getVerifyEmailSearch,
@@ -40,22 +40,21 @@ export const Route = createFileRoute("/_auth/sign-in")({
 });
 
 function SignInPage() {
+  const { redirect } = Route.useSearch();
+  return isAuthentikClientAuthMode() ? (
+    <AuthentikSignIn redirect={redirect} />
+  ) : (
+    <EmailSignInPage />
+  );
+}
+
+function EmailSignInPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const {
-    redirectTo,
-    oauthQuery,
-    isHostedMode,
-    isBetterAuthMode,
-    chatGptEnabled,
-  } = useAuthPageState(search.redirect);
+  const { redirectTo, oauthQuery, isHostedMode, chatGptEnabled } =
+    useAuthPageState(search.redirect);
   const [showEmailForm, setShowEmailForm] = useState(false);
-  // The standalone Docker edition has accounts but no Google sign-in and no
-  // emailed password reset: go straight to the email form. Accounts come from
-  // invitations, and a fresh installation has nobody to sign in, so its first
-  // visitor is sent to create the admin account instead.
-  const emailOnly = isBetterAuthMode && !isHostedMode;
-  const emailFormVisible = showEmailForm || emailOnly;
+  const emailFormVisible = showEmailForm;
   const google = useSocialAuth("google", { redirectTo });
   const chatGpt = useSocialAuth("chatgpt", { redirectTo });
   // Someone who chose "Continue with ChatGPT" in ChatGPT's connect window has
@@ -76,20 +75,6 @@ function SignInPage() {
     void chatGpt.start();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start is a new function each render
   }, [chatGptEnabled, redirectTo]);
-  const signUpStatus = useQuery({
-    ...signUpStatusQueryOptions(),
-    enabled: emailOnly,
-  });
-  const firstAccount = signUpStatus.data?.firstAccount === true;
-  useEffect(() => {
-    if (!firstAccount) return;
-    void navigate({
-      to: "/sign-up",
-      search: getSignInSearch(redirectTo),
-      replace: true,
-    });
-  }, [firstAccount, navigate, redirectTo]);
-
   const form = useAppForm({
     defaultValues: {
       email: "",
@@ -154,12 +139,7 @@ function SignInPage() {
     <AuthPageCard
       title="Sign in"
       footer={
-        emailOnly ? (
-          <p className="text-sm text-foreground/50">
-            Need an account? Ask an administrator for an invitation. Forgot your
-            password? Ask your server administrator to reset it.
-          </p>
-        ) : isHostedMode ? (
+        isHostedMode ? (
           <div
             className={
               showEmailForm
