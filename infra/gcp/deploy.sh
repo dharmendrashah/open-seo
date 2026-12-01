@@ -13,7 +13,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # shellcheck source=config.sh
 . "$HERE/config.sh"
 
-envval() { grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2- | tr -d '"'; }
+envval() { { grep -E "^$1=" "$ENV_FILE" || true; } | head -1 | cut -d= -f2- | tr -d '"'; }
 gc() { gcloud --project="$PROJECT" --quiet "$@"; }
 [ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE (see infra/gcp/prod.env.example)"; exit 1; }
 
