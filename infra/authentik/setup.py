@@ -2,8 +2,8 @@
 """Create-or-update the `openseo` OAuth2 provider and application in Authentik.
 
 Idempotent. Copies flows, signing key and scope mappings from an existing
-confidential OAuth2 provider (AUTHENTIK_TEMPLATE_PROVIDER_PK), the same way the
-aeo project's setup does, so the `groups` claim OpenSEO reads is already mapped.
+confidential OAuth2 provider (AUTHENTIK_TEMPLATE_PROVIDER_PK), so the `groups`
+claim OpenSEO reads is already mapped.
 
 Environment (or the env file): AUTHENTIK_BASE_URL (https://auth.example.com),
 AUTHENTIK_TOKEN, AUTHENTIK_TEMPLATE_PROVIDER_PK. Writes AUTHENTIK_ISSUER,

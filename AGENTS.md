@@ -67,3 +67,21 @@ Do not mine an entire session for papercuts or start a broad cleanup unless the 
 Reviewer context lives in `docs/maintainers/review-guidelines.md`: the hard invariants (tenant scoping, dual-dialect persistence, billing seams, SSRF handling) and the false-positive controls that keep reviewers from flagging intentional behavior. After a merge-ready or other code review verifies a finding, add to that file only when the finding exposes a recurring or high-risk repository invariant that existing context and automated checks do not capture. Do not promote one-off bugs or preferences into permanent review rules.
 
 Changes to `AGENTS.md`, `.claude/CLAUDE.md`, `.agents/skills/**`, `.github/**`, and `docs/maintainers/review-guidelines.md` alter the review control plane and must receive explicit maintainer review. CODEOWNERS requests that review; where repository settings allow, enable GitHub's requirement for code-owner approval.
+
+## Git workflow
+
+Every change travels the same path: **issue, feature branch, pull request, green CI, squash merge, automatic deploy.**
+
+1. **Issue first.** Open an issue (feature or bug template) with a goal and acceptance criteria. Each criterion should map to a test.
+2. **Branch from an up-to-date `main`**: `<type>/<issue-number>-<short-description>`, for example `feat/12-report-export`. Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`, `perf`, `build`. One issue per branch.
+3. **Commit as you go**: small, atomic commits written as Conventional Commits. Don't rewrite pushed history.
+4. **Open a pull request into `main`** titled as a Conventional Commit (72 characters or fewer; it becomes the squashed commit subject), with `Closes #<issue>` in the description and the checklist completed.
+5. **CI must pass.** Required checks: `ci` (the project's checks and tests), `docker-build`, `standalone-image` and `Policy` (branch name, title, linked issue, tests that accompany changed code).
+6. **Squash-merge.** Merge commits and rebase merges are disabled; the branch is deleted on merge. Nobody pushes to `main` directly.
+7. **Merging to `main` deploys** to Cloud Run (`.github/workflows/deploy.yaml`, `infra/gcp/release.sh`): build, migrate, roll out, health check. A failed deploy is fixed forward with a new issue and branch, or rolled back with the command in `release.sh`.
+
+Tests: changed logic under `src/server`, `src/shared`, `src/lib`, `src/middleware`, `scripts/ci` and `infra` has a sibling `<name>.test.ts` (`pnpm policy:tests`). Routes, client components and repositories are covered by the type checker and end-to-end tests. If a rule genuinely does not apply, add a line `Test-Exemption: <reason>` to the pull request description.
+
+- Don't add coding-agent attribution (such as "Generated with …" lines or `Co-Authored-By` trailers) to commit messages or PR descriptions.
+- Never commit private data (hosts, project ids, emails, tokens): this repository is public.
+- Migrations run only in the deployed `openseo-migrate` job; never run them by hand against the shared database.
