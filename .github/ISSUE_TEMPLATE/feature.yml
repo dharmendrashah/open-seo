@@ -1,42 +1,26 @@
-name: Feature request
-description: Describe something you can't do today and how it should work.
-labels: ["enhancement"]
+name: Feature or change
+description: Propose work. Every pull request starts from an issue like this one.
+labels: [enhancement]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Please keep this short and plain-language. Focus on the problem and what should happen, not on how to build it.
-
-        Tip: the `/simple-issue-description` skill writes this format for you. Install it with `npx skills add every-app/open-seo --skill simple-issue-description`. See [CONTRIBUTING](https://github.com/every-app/open-seo/blob/main/.github/CONTRIBUTING.md).
-
-        One issue per problem. Security problems: report them privately (see [SECURITY.md](https://github.com/every-app/open-seo/blob/main/SECURITY.md)), not here.
   - type: textarea
-    id: tldr
+    id: goal
     attributes:
-      label: TL;DR
-      description: In one or two sentences, what happens now and what should happen instead.
+      label: Goal
+      description: What should be possible afterwards, and why.
     validations:
       required: true
   - type: textarea
-    id: happening
+    id: acceptance
     attributes:
-      label: What is happening?
-      description: The current behavior, with a concrete example if you have one.
-      placeholder: "I can't see which pages an AI engine found while searching, only the ones it cited."
+      label: Acceptance criteria
+      description: Observable outcomes. Each one should map to a unit test, an end-to-end test, or both.
+      placeholder: |
+        - [ ] ...
     validations:
       required: true
   - type: textarea
-    id: should
+    id: out-of-scope
     attributes:
-      label: What should happen?
-      description: The behavior you want, without proposing how to build it.
-      placeholder: "On an AI visibility result, I can open a list of every page the engine found, next to the cited ones."
-    validations:
-      required: true
-  - type: textarea
-    id: context
-    attributes:
-      label: Extra context
-      description: Optional. Reproduction steps, error text, screenshots, links, OpenSEO version, and whether you use app.openseo.so, Docker or Cloudflare self-hosting.
+      label: Out of scope
     validations:
       required: false
